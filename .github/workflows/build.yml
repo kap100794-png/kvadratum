@@ -625,6 +625,83 @@ jobs:
       - name: Import Godot project
         run: godot --headless --editor --path "$PROJECT_DIR" --quit
 
+      - name: Enable x86_64 for emulator validation
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root = Path(os.environ["PROJECT_DIR"])
+          presets = list(root.glob("export_presets.cfg"))
+          if not presets:
+              raise SystemExit("export_presets.cfg not found")
+          p = presets[0]
+          s = p.read_text()
+          if "architectures/x86_64=" in s:
+              import re
+              s = re.sub(r'(?m)^architectures/x86_64=.*        run: |
+          mkdir -p "$PROJECT_DIR/build"
+          godot --headless --verbose --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/Kvadratum.apk"
+
+      - name: Run APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            APK="$PROJECT_DIR/build/Kvadratum.apk"
+            APP_ID="$($ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer manifest application-id "$APK")"
+            echo "Testing package: $APP_ID"
+            adb install -r "$APK"
+            adb shell am force-stop "$APP_ID" || true
+            adb shell monkey -p "$APP_ID" 1
+            sleep 12
+            adb logcat -d -s Godot:V Godot:W Godot:E AndroidRuntime:E > /tmp/kvadratum-logcat.txt
+            if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Parse Error|Failed to load" /tmp/kvadratum-logcat.txt; then
+              echo "Runtime errors detected"
+              exit 1
+            fi
+            mkdir -p "$PROJECT_DIR/emulator-screens"
+            adb shell screencap -p /sdcard/kvadratum-start.png
+            adb pull /sdcard/kvadratum-start.png "$PROJECT_DIR/emulator-screens/01-start.png"
+            adb shell input tap 360 850
+            sleep 2
+            adb shell screencap -p /sdcard/kvadratum-menu.png
+            adb pull /sdcard/kvadratum-menu.png "$PROJECT_DIR/emulator-screens/02-menu.png"
+            adb shell input tap 360 570
+            sleep 2
+            adb shell screencap -p /sdcard/kvadratum-difficulty.png
+            adb pull /sdcard/kvadratum-difficulty.png "$PROJECT_DIR/emulator-screens/03-difficulty.png"
+            adb shell input tap 360 650
+            sleep 4
+            adb shell screencap -p /sdcard/kvadratum-game.png
+            adb pull /sdcard/kvadratum-game.png "$PROJECT_DIR/emulator-screens/04-game.png"
+            cat /tmp/kvadratum-logcat.txt
+      - name: Upload emulator screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kvadratum-Emulator-Screens
+          path: project/**/emulator-screens/*.png
+          if-no-files-found: ignore
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kvadratum-Android-APK
+          path: project/**/build/Kvadratum.apk
+          if-no-files-found: error
+, 'architectures/x86_64=true', s)
+          else:
+              s = s.replace('architectures/arm64-v8a=true', 'architectures/arm64-v8a=true\\narchitectures/x86_64=true', 1)
+          p.write_text(s)
+          print("Enabled x86_64 Android export for emulator tests.")
+          PY
+
       - name: Export Android APK
         run: |
           mkdir -p "$PROJECT_DIR/build"
