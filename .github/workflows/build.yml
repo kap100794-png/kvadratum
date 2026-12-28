@@ -120,7 +120,7 @@ jobs:
               var hover_style := start_style.duplicate()
               hover_style.bg_color = Color("#fff0b8")
               start.add_theme_stylebox_override("hover", hover_style)
-              start.pressed.connect(_start_game)
+              start.pressed.connect(_show_main_menu)
               column.add_child(start)
               var foot := Label.new()
               foot.text = "Судоку • Ежедневные события • Награды"
@@ -128,6 +128,187 @@ jobs:
               foot.add_theme_font_size_override("font_size", 15)
               foot.add_theme_color_override("font_color", Color("#9ba4d7"))
               column.add_child(foot)
+
+          func _menu_button(parent: VBoxContainer, caption: String, action: Callable, primary: bool = false) -> void:
+              var b := Button.new()
+              b.text = caption
+              b.custom_minimum_size = Vector2(0, 62)
+              b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+              b.add_theme_font_size_override("font_size", 20)
+              b.add_theme_color_override("font_color", Color("#182044") if primary else Color("#f0edff"))
+              var st := StyleBoxFlat.new()
+              st.bg_color = Color("#ffe28a") if primary else Color("#29345d")
+              st.border_color = Color("#d9b85c") if primary else Color("#53618f")
+              st.set_border_width_all(1)
+              st.set_corner_radius_all(16)
+              st.content_margin_left = 18
+              st.content_margin_right = 18
+              b.add_theme_stylebox_override("normal", st)
+              var hover := st.duplicate()
+              hover.bg_color = Color("#fff0b8") if primary else Color("#3a4776")
+              b.add_theme_stylebox_override("hover", hover)
+              b.pressed.connect(action)
+              parent.add_child(b)
+
+          func _show_main_menu() -> void:
+              if is_instance_valid(start_screen):
+                  start_screen.queue_free()
+              var overlay := ColorRect.new()
+              start_screen = overlay
+              overlay.color = Color("#0b0d20")
+              overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+              add_child(overlay)
+              var center := CenterContainer.new()
+              center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              center.offset_left = 22
+              center.offset_right = -22
+              center.offset_top = 20
+              center.offset_bottom = -20
+              overlay.add_child(center)
+              var panel := PanelContainer.new()
+              panel.custom_minimum_size = Vector2(560, 600)
+              var ps := StyleBoxFlat.new()
+              ps.bg_color = Color("#171f3b")
+              ps.border_color = Color("#d9b85c")
+              ps.set_border_width_all(2)
+              ps.set_corner_radius_all(26)
+              ps.content_margin_left = 24
+              ps.content_margin_right = 24
+              ps.content_margin_top = 28
+              ps.content_margin_bottom = 28
+              panel.add_theme_stylebox_override("panel", ps)
+              center.add_child(panel)
+              var col := VBoxContainer.new()
+              col.alignment = BoxContainer.ALIGNMENT_CENTER
+              col.add_theme_constant_override("separation", 13)
+              panel.add_child(col)
+              var title := Label.new()
+              title.text = "ГЛАВНОЕ МЕНЮ"
+              title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              title.add_theme_font_size_override("font_size", 27)
+              title.add_theme_color_override("font_color", Color("#ffe28a"))
+              col.add_child(title)
+              var sub := Label.new()
+              sub.text = "Выбери, как хочешь играть сегодня"
+              sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              sub.add_theme_font_size_override("font_size", 15)
+              sub.add_theme_color_override("font_color", Color("#aebbe8"))
+              col.add_child(sub)
+              _menu_button(col, "▶  ПРОДОЛЖИТЬ ИГРУ", _start_game, true)
+              _menu_button(col, "✦  НОВАЯ ИГРА", _show_difficulty_menu)
+              _menu_button(col, "☼  ЕЖЕДНЕВНЫЙ ВЫЗОВ", _start_daily_game)
+              _menu_button(col, "🏆  МОИ ДОСТИЖЕНИЯ", _show_achievements)
+              _menu_button(col, "⚙  НАСТРОЙКИ", _show_settings)
+              var foot := Label.new()
+              foot.text = "КВАДРАТУМ  •  КОД ДЕВЯТИ"
+              foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              foot.add_theme_color_override("font_color", Color("#8292c5"))
+              foot.add_theme_font_size_override("font_size", 13)
+              col.add_child(foot)
+
+          func _show_difficulty_menu() -> void:
+              if is_instance_valid(start_screen):
+                  start_screen.queue_free()
+              var overlay := ColorRect.new()
+              start_screen = overlay
+              overlay.color = Color("#0b0d20")
+              overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+              add_child(overlay)
+              var center := CenterContainer.new()
+              center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              center.offset_left = 22
+              center.offset_right = -22
+              overlay.add_child(center)
+              var panel := PanelContainer.new()
+              panel.custom_minimum_size = Vector2(520, 440)
+              var ps := StyleBoxFlat.new()
+              ps.bg_color = Color("#171f3b")
+              ps.border_color = Color("#d9b85c")
+              ps.set_border_width_all(2)
+              ps.set_corner_radius_all(24)
+              ps.content_margin_left = 24
+              ps.content_margin_right = 24
+              ps.content_margin_top = 26
+              ps.content_margin_bottom = 26
+              panel.add_theme_stylebox_override("panel", ps)
+              center.add_child(panel)
+              var col := VBoxContainer.new()
+              col.alignment = BoxContainer.ALIGNMENT_CENTER
+              col.add_theme_constant_override("separation", 14)
+              panel.add_child(col)
+              var title := Label.new()
+              title.text = "ВЫБЕРИ СЛОЖНОСТЬ"
+              title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              title.add_theme_font_size_override("font_size", 24)
+              title.add_theme_color_override("font_color", Color("#ffe28a"))
+              col.add_child(title)
+              for pair in [["Лёгкий", "Для спокойной разминки"], ["Средний", "Немного больше вызова"], ["Сложный", "Для опытных игроков"]]:
+                  var caption: String = pair[0] + "   —   " + pair[1]
+                  _menu_button(col, caption, func(): _begin_new_game(pair[0]), pair[0] == "Лёгкий")
+              _menu_button(col, "←  НАЗАД", _show_main_menu)
+
+          func _begin_new_game(level: String) -> void:
+              _new_game(level)
+              _start_game()
+
+          func _start_daily_game() -> void:
+              _new_game("Средний")
+              _start_game()
+              if is_instance_valid(status_label):
+                  status_label.text = "✦  ЕЖЕДНЕВНЫЙ ВЫЗОВ"
+
+          func _show_achievements() -> void:
+              _show_info_screen("ДОСТИЖЕНИЯ", "Здесь будут твои рекорды, победы и серия ежедневных игр.")
+
+          func _show_settings() -> void:
+              _show_info_screen("НАСТРОЙКИ", "Настройки звука, вибрации и оформления добавим отдельным экраном.")
+
+          func _show_info_screen(heading: String, message: String) -> void:
+              if is_instance_valid(start_screen):
+                  start_screen.queue_free()
+              var overlay := ColorRect.new()
+              start_screen = overlay
+              overlay.color = Color("#0b0d20")
+              overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+              add_child(overlay)
+              var center := CenterContainer.new()
+              center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              center.offset_left = 22
+              center.offset_right = -22
+              overlay.add_child(center)
+              var panel := PanelContainer.new()
+              panel.custom_minimum_size = Vector2(500, 300)
+              var ps := StyleBoxFlat.new()
+              ps.bg_color = Color("#171f3b")
+              ps.border_color = Color("#d9b85c")
+              ps.set_border_width_all(2)
+              ps.set_corner_radius_all(24)
+              ps.content_margin_left = 24
+              ps.content_margin_right = 24
+              ps.content_margin_top = 26
+              ps.content_margin_bottom = 26
+              panel.add_theme_stylebox_override("panel", ps)
+              center.add_child(panel)
+              var col := VBoxContainer.new()
+              col.alignment = BoxContainer.ALIGNMENT_CENTER
+              col.add_theme_constant_override("separation", 18)
+              panel.add_child(col)
+              var title := Label.new()
+              title.text = heading
+              title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              title.add_theme_font_size_override("font_size", 24)
+              title.add_theme_color_override("font_color", Color("#ffe28a"))
+              col.add_child(title)
+              var body := Label.new()
+              body.text = message
+              body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+              body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              body.add_theme_color_override("font_color", Color("#d6d9f5"))
+              col.add_child(body)
+              _menu_button(col, "←  В ГЛАВНОЕ МЕНЮ", _show_main_menu)
 
           func _start_game() -> void:
               if is_instance_valid(start_screen):
