@@ -27,6 +27,7 @@ jobs:
             echo "project.godot was not found inside the ZIP"
             exit 1
           fi
+          PROJECT_DIR="$(realpath "$PROJECT_DIR")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Install Java
