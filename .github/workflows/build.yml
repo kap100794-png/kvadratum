@@ -30,6 +30,18 @@ jobs:
           PROJECT_DIR="$(realpath "$PROJECT_DIR")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Inspect game screens and scripts
+        shell: bash
+        run: |
+          echo "=== PROJECT FILES ==="
+          find "$PROJECT_DIR" -maxdepth 3 -type f | sort
+          echo "=== MAIN SCRIPT ==="
+          sed -n '1,260p' "$PROJECT_DIR/scripts/main.gd" || true
+          echo "=== MAIN SCENE ==="
+          sed -n '1,260p' "$PROJECT_DIR/Main.tscn" || true
+          echo "=== PROJECT SETTINGS ==="
+          sed -n '1,220p' "$PROJECT_DIR/project.godot"
+
       - name: Install Java
         uses: actions/setup-java@v5
         with:
