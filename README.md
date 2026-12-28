@@ -3,3 +3,6 @@
 Исходный проект игры на Godot 4.3. APK собирается автоматически через GitHub Actions.
 
 Сборка запускается при каждом обновлении ветки main или вручную через вкладку Actions.
+
+
+Navigation update inspection.
