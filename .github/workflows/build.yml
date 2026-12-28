@@ -30,6 +30,116 @@ jobs:
           PROJECT_DIR="$(realpath "$PROJECT_DIR")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Add a proper start screen
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text()
+          if "func _show_start_screen()" not in s:
+              s = s.replace(
+                  "var content: VBoxContainer\n",
+                  "var content: VBoxContainer\nvar start_screen: Control\n",
+                  1
+              )
+              needle = '    if not _load_game():\n        _new_game("Лёгкий")\n'
+              replacement = needle + '    _show_start_screen()\n'
+              if needle not in s:
+                  raise SystemExit("Could not locate game initialization block")
+              s = s.replace(needle, replacement, 1)
+              methods = '''
+          func _show_start_screen() -> void:
+              if is_instance_valid(start_screen):
+                  start_screen.queue_free()
+              var overlay := ColorRect.new()
+              start_screen = overlay
+              overlay.color = Color("#0b0d20")
+              overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+              add_child(overlay)
+              var center := CenterContainer.new()
+              center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              center.offset_left = 24
+              center.offset_right = -24
+              center.offset_top = 30
+              center.offset_bottom = -30
+              overlay.add_child(center)
+              var panel := PanelContainer.new()
+              panel.custom_minimum_size = Vector2(600, 650)
+              var panel_style := StyleBoxFlat.new()
+              panel_style.bg_color = Color("#1b2045")
+              panel_style.border_color = Color("#d9b85c")
+              panel_style.set_border_width_all(3)
+              panel_style.set_corner_radius_all(28)
+              panel_style.content_margin_left = 30
+              panel_style.content_margin_right = 30
+              panel_style.content_margin_top = 38
+              panel_style.content_margin_bottom = 38
+              panel.add_theme_stylebox_override("panel", panel_style)
+              center.add_child(panel)
+              var column := VBoxContainer.new()
+              column.alignment = BoxContainer.ALIGNMENT_CENTER
+              column.add_theme_constant_override("separation", 24)
+              panel.add_child(column)
+              var emblem := Label.new()
+              emblem.text = "✦   9   ✦"
+              emblem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              emblem.add_theme_font_size_override("font_size", 76)
+              emblem.add_theme_color_override("font_color", Color("#ffe28a"))
+              column.add_child(emblem)
+              var heading := Label.new()
+              heading.text = "КВАДРАТУМ"
+              heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              heading.add_theme_font_size_override("font_size", 38)
+              heading.add_theme_color_override("font_color", Color("#ffffff"))
+              column.add_child(heading)
+              var subtitle := Label.new()
+              subtitle.text = "КОД ДЕВЯТИ"
+              subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              subtitle.add_theme_font_size_override("font_size", 25)
+              subtitle.add_theme_color_override("font_color", Color("#8cecff"))
+              column.add_child(subtitle)
+              var description := Label.new()
+              description.text = "Собери девять цифр.\nПройди испытания и открой новые уровни."
+              description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+              description.add_theme_font_size_override("font_size", 20)
+              description.add_theme_color_override("font_color", Color("#d6d9f5"))
+              column.add_child(description)
+              var start := Button.new()
+              start.text = "НАЧАТЬ ИГРУ"
+              start.custom_minimum_size = Vector2(0, 76)
+              start.add_theme_font_size_override("font_size", 25)
+              start.add_theme_color_override("font_color", Color("#182044"))
+              var start_style := StyleBoxFlat.new()
+              start_style.bg_color = Color("#ffe28a")
+              start_style.set_corner_radius_all(18)
+              start.add_theme_stylebox_override("normal", start_style)
+              var hover_style := start_style.duplicate()
+              hover_style.bg_color = Color("#fff0b8")
+              start.add_theme_stylebox_override("hover", hover_style)
+              start.pressed.connect(_start_game)
+              column.add_child(start)
+              var foot := Label.new()
+              foot.text = "Судоку • Ежедневные события • Награды"
+              foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              foot.add_theme_font_size_override("font_size", 15)
+              foot.add_theme_color_override("font_color", Color("#9ba4d7"))
+              column.add_child(foot)
+
+          func _start_game() -> void:
+              if is_instance_valid(start_screen):
+                  start_screen.queue_free()
+              start_screen = null
+
+          '''
+              s = s.replace("func _build_ui() -> void:\n", methods + "func _build_ui() -> void:\n", 1)
+              p.write_text(s)
+          print("Start screen patch applied.")
+          PY
+
       - name: Inspect game screens and scripts
         shell: bash
         run: |
