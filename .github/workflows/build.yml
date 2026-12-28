@@ -68,17 +68,17 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
-          p = Path("$PROJECT_DIR") / "project.godot"
+          import os, re
+          p = Path(os.environ["PROJECT_DIR"]) / "project.godot"
           s = p.read_text()
           key = "textures/vram_compression/import_etc2_astc"
-          if not re.search(r"(?m)^" + re.escape(key) + r"\\s*=", s):
-              m = re.search(r"(?m)^\\[rendering\\]\\s*$", s)
+          if not re.search(r"(?m)^" + re.escape(key) + r"\s*=", s):
+              m = re.search(r"(?m)^\[rendering\]\s*$", s)
               if m:
                   pos = m.end()
-                  s = s[:pos] + "\\n" + key + "=true" + s[pos:]
+                  s = s[:pos] + "\n" + key + "=true" + s[pos:]
               else:
-                  s += "\\n[rendering]\\n" + key + "=true\\n"
+                  s += "\n[rendering]\n" + key + "=true\n"
               p.write_text(s)
           print("Android texture compression setting:")
           for line in p.read_text().splitlines():
