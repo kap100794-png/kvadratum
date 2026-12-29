@@ -1184,12 +1184,12 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_2
-          cores: 1
-          ram-size: 1536M
+          cores: 2
+          ram-size: 2048M
           heap-size: 256M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
-          disable-animations: false
-          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          emulator-boot-timeout: 600
           script: |
             APK=/home/runner/work/kvadratum/kvadratum/project/SudokuLegends_Godot/build/Kvadratum.apk; test -f "$APK" || { echo "APK not found: $APK"; find /home/runner/work/kvadratum/kvadratum -type f -iname '*.apk' -print; exit 1; }; echo "Installing APK: $APK"; APP_ID=$(/usr/local/lib/android/sdk/build-tools/34.0.0/aapt dump badging "$APK" | awk -F"'" '/^package: name=/{print $2; exit}'); test -n "$APP_ID" || { echo "Could not read package name"; exit 1; }; adb install -r "$APK" && adb shell monkey -p "$APP_ID" 1 && sleep 15 && mkdir -p /home/runner/work/kvadratum/kvadratum/project/SudokuLegends_Godot/emulator-screens && adb shell screencap -p /sdcard/kvadratum-start.png && adb pull /sdcard/kvadratum-start.png /home/runner/work/kvadratum/kvadratum/project/SudokuLegends_Godot/emulator-screens/01-start.png && adb shell input tap 540 1190 && sleep 4 && adb shell screencap -p /sdcard/kvadratum-menu.png && adb pull /sdcard/kvadratum-menu.png /home/runner/work/kvadratum/kvadratum/project/SudokuLegends_Godot/emulator-screens/02-menu.png && adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true; adb logcat -d -s Godot:V Godot:W Godot:E AndroidRuntime:E > /tmp/kvadratum-logcat.txt; if grep -E 'FATAL EXCEPTION|SCRIPT ERROR|Parse Error|Failed to load' /tmp/kvadratum-logcat.txt; then exit 1; fi; test -s /home/runner/work/kvadratum/kvadratum/project/SudokuLegends_Godot/emulator-screens/01-start.png && test -s /home/runner/work/kvadratum/kvadratum/project/SudokuLegends_Godot/emulator-screens/02-menu.png; cat /tmp/kvadratum-logcat.txt
 
