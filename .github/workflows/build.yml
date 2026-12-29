@@ -580,6 +580,8 @@ jobs:
           find "$PROJECT_DIR" -maxdepth 3 -type f | sort
           echo "=== MAIN SCRIPT ==="
           sed -n '1,260p' "$PROJECT_DIR/scripts/main.gd" || true
+          echo "=== MAIN SCRIPT CONTINUED ==="
+          sed -n '261,760p' "$PROJECT_DIR/scripts/main.gd" || true
           echo "=== MAIN SCENE ==="
           sed -n '1,260p' "$PROJECT_DIR/Main.tscn" || true
           echo "=== PROJECT SETTINGS ==="
@@ -686,8 +688,9 @@ jobs:
           cores: 2
           ram-size: 2048M
           heap-size: 512M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-load -no-snapshot-save
           disable-animations: true
+          emulator-boot-timeout: 900
           script: |
             APK="$PROJECT_DIR/build/Kvadratum.apk"
             APP_ID="$($ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer manifest application-id "$APK")"
