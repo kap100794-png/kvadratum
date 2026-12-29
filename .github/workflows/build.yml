@@ -1039,14 +1039,17 @@ jobs:
               if month_count >= month_days and not awarded.has(month_key + "-full"):
                   awarded.append(month_key + "-full")
                   coins += 1000
-                  status_label.text = "👑 МАСТЕР МЕСЯЦА! Все испытания пройдены • +1000 монет"
+                  cfg.set_value("cosmetics", "month_cup_unlocked", true)
+                  cfg.set_value("cosmetics", "gold_avatar_frame_unlocked", true)
+                  cfg.set_value("cosmetics", "gold_name_glow_unlocked", true)
+                  status_label.text = "👑 МАСТЕР МЕСЯЦА! Кубок, золотая рамка и сияние имени открыты • +1000 монет"
               cfg.set_value("rewards", "awarded", awarded)
               cfg.set_value("rewards", "coins", coins)
               cfg.save(path)
 
           '''
               # Add helper before the daily entry point, keeping it at top-level.
-              anchor = "          func _start_daily_game() -> void:"
+              anchor = "func _start_daily_game() -> void:"
               if anchor not in s:
                   raise SystemExit("Daily game function not found for milestone integration")
               s = s.replace(anchor, methods + anchor, 1)
