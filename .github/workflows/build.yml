@@ -850,8 +850,17 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 1200
           script: |
-            APK="$PROJECT_DIR/build/Kvadratum.apk"
-            APP_ID="$($ANDROID_HOME/build-tools/34.0.0/aapt dump badging "$APK" | sed -n "s/^package: name=\x27\([^\x27]*\)\x27.*/\1/p")"
+            PROJECT_DIR="$(find "$GITHUB_WORKSPACE/project" -name project.godot -printf '%h\\n' -quit)"
+            APK="$(find "$PROJECT_DIR/build" -maxdepth 1 -name Kvadratum.apk -print -quit)"
+            if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+              echo "APK not found under $PROJECT_DIR/build"
+              exit 1
+            fi
+            APP_ID="$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
+            if [ -z "$APP_ID" ]; then
+              echo "Could not read package name from $APK"
+              exit 1
+            fi
             echo "Testing package: $APP_ID"
             adb install -r "$APK"
             adb shell monkey -p "$APP_ID" 1
