@@ -553,6 +553,26 @@ jobs:
           print("Premium mobile UI redesign applied.")
           PY
 
+      - name: Make start and menu panels responsive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text()
+          replacements = {
+              "Vector2(600, 650)": "Vector2(maxf(280.0, minf(600.0, get_viewport_rect().size.x - 44.0)), maxf(360.0, minf(650.0, get_viewport_rect().size.y - 80.0)))",
+              "Vector2(560, 600)": "Vector2(maxf(280.0, minf(560.0, get_viewport_rect().size.x - 44.0)), maxf(360.0, minf(600.0, get_viewport_rect().size.y - 80.0)))",
+              "Vector2(520, 440)": "Vector2(maxf(280.0, minf(520.0, get_viewport_rect().size.x - 44.0)), maxf(340.0, minf(440.0, get_viewport_rect().size.y - 80.0)))",
+              "Vector2(500, 300)": "Vector2(maxf(280.0, minf(500.0, get_viewport_rect().size.x - 44.0)), maxf(260.0, minf(300.0, get_viewport_rect().size.y - 80.0)))",
+          }
+          for old, new in replacements.items():
+              s = s.replace(old, new)
+          p.write_text(s)
+          print("Applied viewport-aware panel sizing.")
+          PY
+
       - name: Inspect game screens and scripts
         shell: bash
         run: |
