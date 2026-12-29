@@ -761,6 +761,80 @@ jobs:
           print("Added live 1–9 completion tracking.")
           PY
 
+      - name: Highlight matching Sudoku digits and disable completed numbers
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text(encoding="utf-8")
+
+          # Keep references to the nine keypad buttons so their state can be refreshed.
+          if "var number_buttons: Array = []" not in s:
+              m = re.search(r"(?m)^var cell_buttons: Array = \[\]\s*$", s)
+              if not m:
+                  raise SystemExit("cell_buttons declaration not found")
+              s = s[:m.end()] + "\nvar number_buttons: Array = []" + s[m.end():]
+
+          if "number_buttons.append(b)" not in s:
+              needle = "        numbers.add_child(b)\n"
+              if needle not in s:
+                  raise SystemExit("number keypad creation not found")
+              s = s.replace(needle, needle + "        number_buttons.append(b)\n", 1)
+
+          # Replace refresh as a whole, preserving all other game logic.
+          refresh = r'''func _refresh() -> void:
+              var selected_value := 0
+              if selected.x >= 0 and selected.y >= 0:
+                  selected_value = int(board[selected.x][selected.y])
+
+              for r in range(9):
+                  for c in range(9):
+                      var value: int = int(board[r][c])
+                      var cell: Button = cell_buttons[r * 9 + c]
+                      cell.text = "" if value == 0 else str(value)
+                      var color := Color("#e6e2fb") if fixed[r][c] else Color("#fbf9ff")
+                      if selected_value != 0 and value == selected_value:
+                          color = Color("#a8eadf")
+                      if selected == Vector2i(r, c):
+                          color = Color("#78dff0")
+                      elif selected.x == r or selected.y == c:
+                          if selected_value == 0 or value != selected_value:
+                              color = Color("#e7eaff")
+                      if has_method("_sudoku_cell_style"):
+                          cell.add_theme_stylebox_override("normal", _sudoku_cell_style(color, r, c))
+                      else:
+                          cell.add_theme_stylebox_override("normal", _style(color, 3))
+                      cell.add_theme_color_override("font_color", Color("#20304c"))
+
+              for n in range(1, 10):
+                  if number_buttons.size() == 9:
+                      var placed := 0
+                      for rr in range(9):
+                          for cc in range(9):
+                              if int(board[rr][cc]) == n:
+                                  placed += 1
+                      var completed := placed >= 9
+                      var number_button: Button = number_buttons[n - 1]
+                      number_button.disabled = completed
+                      number_button.text = str(n) + (" ✓" if completed else "")
+                      number_button.add_theme_color_override("font_color", Color("#a8f5d2") if completed else Color("#fff0bd"))
+                      number_button.add_theme_color_override("font_disabled_color", Color("#a8f5d2"))
+                      number_button.add_theme_stylebox_override("normal", _style(Color("#34436e") if not completed else Color("#185447"), 10))
+                      number_button.add_theme_stylebox_override("disabled", _style(Color("#185447"), 10))
+
+              mistake_label.text = "Ошибки: " + str(mistakes)
+              coin_label.text = "🪙 " + str(coins) + "   ⭐ Ур. " + str(level)
+
+          '''
+          s, count = re.subn(r"func _refresh\(\) -> void:.*?(?=func _tick\(\) -> void:)", refresh, s, count=1, flags=re.S)
+          if count != 1:
+              raise SystemExit("Could not safely replace _refresh()")
+          p.write_text(s, encoding="utf-8")
+          print("Matching digits highlight; completed keypad digits disabled.")
+          PY
+
       - name: Inspect game screens and scripts
         shell: bash
         run: |
