@@ -606,7 +606,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import os
+          import os, re
           p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
           s = p.read_text()
           helper = '''func _sudoku_cell_style(fill: Color, row: int, col: int) -> StyleBoxFlat:
@@ -617,10 +617,6 @@ jobs:
               st.border_width_top = 2 if row % 3 == 0 else 1
               st.border_width_right = 5 if col % 3 == 2 else 1
               st.border_width_bottom = 5 if row % 3 == 2 else 1
-              st.corner_radius_top_left = 1
-              st.corner_radius_top_right = 1
-              st.corner_radius_bottom_left = 1
-              st.corner_radius_bottom_right = 1
               return st
 
           '''
@@ -629,21 +625,23 @@ jobs:
               if marker not in s:
                   raise SystemExit("Could not locate _build_ui()")
               s = s.replace(marker, helper + marker, 1)
-          s = s.replace('board_grid.add_theme_constant_override("h_separation", 2)', 'board_grid.add_theme_constant_override("h_separation", 0)')
-          s = s.replace('board_grid.add_theme_constant_override("v_separation", 2)', 'board_grid.add_theme_constant_override("v_separation", 0)')
-          old = '''                  cell.add_theme_stylebox_override("normal", _style(Color("#e8e9f8"), 4))
-                  cell.add_theme_stylebox_override("hover", _style(Color("#c8f4ff"), 4))
-                  cell.add_theme_stylebox_override("pressed", _style(Color("#78dff0"), 4))'''
-          new = '''                  var cell_row := i / 9
-                  var cell_col := i % 9
-                  cell.add_theme_stylebox_override("normal", _sudoku_cell_style(Color("#e8e9f8"), cell_row, cell_col))
-                  cell.add_theme_stylebox_override("hover", _sudoku_cell_style(Color("#c8f4ff"), cell_row, cell_col))
-                  cell.add_theme_stylebox_override("pressed", _sudoku_cell_style(Color("#78dff0"), cell_row, cell_col))'''
-          if old not in s:
-              raise SystemExit("Could not locate the Sudoku cell styles; refusing a partial patch")
-          s = s.replace(old, new, 1)
+          s = re.sub(r'(board_grid\.add_theme_constant_override\("h_separation", )\d+(\))', r'\g<1>0\2', s)
+          s = re.sub(r'(board_grid\.add_theme_constant_override\("v_separation", )\d+(\))', r'\g<1>0\2', s)
+          pattern = re.compile(r'^(\s*)cell\.add_theme_stylebox_override\("(normal|hover|pressed)", _style\(Color\("(#[0-9a-fA-F]+)"\), 4\)\)', re.M)
+          matches = list(pattern.finditer(s))
+          if len(matches) < 3:
+              raise SystemExit(f"Expected 3 cell style lines, found {len(matches)}")
+          for m in reversed(matches[:3]):
+              indent, state, color = m.group(1), m.group(2), m.group(3)
+              replacement = f'{indent}cell.add_theme_stylebox_override("{state}", _sudoku_cell_style(Color("{color}"), cell_row, cell_col))'
+              s = s[:m.start()] + replacement + s[m.end():]
+          anchor = matches[0]
+          line_start = s.rfind("\\n", 0, anchor.start()) + 1
+          indent = re.match(r'\\s*', s[line_start:]).group(0)
+          insert = indent + "var cell_row := i / 9\\n" + indent + "var cell_col := i % 9\\n"
+          s = s[:line_start] + insert + s[line_start:]
           p.write_text(s)
-          print("Applied clear, thick 3x3 Sudoku block borders.")
+          print("Applied thick 3x3 separators using indentation-independent matching.")
           PY
 
       - name: Inspect game screens and scripts
