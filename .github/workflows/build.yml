@@ -601,6 +601,14 @@ jobs:
           print("Applied approved purple-and-gold menu refinement.")
           PY
 
+      - name: Inspect exact Sudoku grid implementation
+        shell: bash
+        run: |
+          echo "=== GRID AND CELL CODE ==="
+          grep -n -E -C 5 'GridContainer|grid|cell|stylebox|Button.new|generate|puzzle|randomize|shuffle|new_game' "$PROJECT_DIR/scripts/main.gd" | head -n 260
+          echo "=== COMPLETE GAMEPLAY SCRIPT ==="
+          sed -n '1,900p' "$PROJECT_DIR/scripts/main.gd"
+
       - name: Strengthen Sudoku 3x3 block separators
         shell: bash
         run: |
