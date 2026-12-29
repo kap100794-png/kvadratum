@@ -723,14 +723,6 @@ jobs:
           print("Fresh randomized Sudoku generation and thick 3x3 borders applied.")
           PY
 
-      - name: Validate Godot scripts before Android export
-        shell: bash
-        run: |
-          godot --headless --path "$PROJECT_DIR" --editor --quit 2>&1 | tee /tmp/kvadratum-godot-validate.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/kvadratum-godot-validate.log; then
-            exit 1
-          fi
-
       - name: Inspect game screens and scripts
         shell: bash
         run: |
@@ -804,6 +796,14 @@ jobs:
 
       - name: Import Godot project
         run: godot --headless --editor --path "$PROJECT_DIR" --quit
+
+      - name: Validate Godot scripts before Android export
+        shell: bash
+        run: |
+          godot --headless --path "$PROJECT_DIR" --editor --quit 2>&1 | tee /tmp/kvadratum-godot-validate.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/kvadratum-godot-validate.log; then
+            exit 1
+          fi
 
       - name: Enable x86_64 for emulator validation
         shell: bash
