@@ -737,22 +737,22 @@ jobs:
           if "number_buttons.append(b)" not in s:
               s = s.replace("                  numbers.add_child(b)" + chr(10), "                  numbers.add_child(b)" + chr(10) + "                  number_buttons.append(b)" + chr(10), 1)
           marker = '    coin_label.text = "🪙 " + str(coins) + "   ⭐ Ур. " + str(level)' + chr(10)
-          update = marker + '''    for n in range(1, 10):
-                  if number_buttons.size() >= 9:
-                      var placed := 0
-                      for rr in range(9):
-                          for cc in range(9):
-                              if int(board[rr][cc]) == n:
-                                  placed += 1
-                      var number_button: Button = number_buttons[n - 1]
-                      var completed := placed == 9
-                      number_button.disabled = completed
-                      number_button.text = str(n) + (" ✓" if completed else "")
-                      number_button.add_theme_color_override("font_color", Color("#fff0bd") if not completed else Color("#a8f5d2"))
-                      number_button.add_theme_color_override("font_disabled_color", Color("#a8f5d2"))
-                      number_button.add_theme_stylebox_override("normal", _style(Color("#34436e") if not completed else Color("#185447"), 10))
-                      number_button.add_theme_stylebox_override("disabled", _style(Color("#185447"), 10))
-'''
+          update = marker
+          update += "    for n in range(1, 10):" + chr(10)
+          update += "        if number_buttons.size() >= 9:" + chr(10)
+          update += "            var placed := 0" + chr(10)
+          update += "            for rr in range(9):" + chr(10)
+          update += "                for cc in range(9):" + chr(10)
+          update += "                    if int(board[rr][cc]) == n:" + chr(10)
+          update += "                        placed += 1" + chr(10)
+          update += "            var number_button: Button = number_buttons[n - 1]" + chr(10)
+          update += "            var completed := placed == 9" + chr(10)
+          update += '            number_button.disabled = completed' + chr(10)
+          update += '            number_button.text = str(n) + (" ✓" if completed else "")' + chr(10)
+          update += '            number_button.add_theme_color_override("font_color", Color("#fff0bd") if not completed else Color("#a8f5d2"))' + chr(10)
+          update += '            number_button.add_theme_color_override("font_disabled_color", Color("#a8f5d2"))' + chr(10)
+          update += '            number_button.add_theme_stylebox_override("normal", _style(Color("#34436e") if not completed else Color("#185447"), 10))' + chr(10)
+          update += '            number_button.add_theme_stylebox_override("disabled", _style(Color("#185447"), 10))' + chr(10)
           if "var completed := placed == 9" not in s:
               if marker not in s:
                   raise SystemExit("Could not locate end of _refresh() for number progress update")
