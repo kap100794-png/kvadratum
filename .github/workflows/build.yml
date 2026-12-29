@@ -837,16 +837,16 @@ jobs:
       - name: Run APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 29
-          target: default
+          api-level: 30
+          target: google_apis
           arch: x86_64
           profile: pixel_2
           cores: 2
           ram-size: 2048M
           heap-size: 512M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot-load -no-snapshot-save
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           disable-animations: true
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1200
           script: |
             APK="$PROJECT_DIR/build/Kvadratum.apk"
             APP_ID="$($ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer manifest application-id "$APK")"
