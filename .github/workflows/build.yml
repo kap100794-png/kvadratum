@@ -601,6 +601,51 @@ jobs:
           print("Applied approved purple-and-gold menu refinement.")
           PY
 
+      - name: Strengthen Sudoku 3x3 block separators
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text()
+          helper = '''func _sudoku_cell_style(fill: Color, row: int, col: int) -> StyleBoxFlat:
+              var st := StyleBoxFlat.new()
+              st.bg_color = fill
+              st.border_color = Color("#283052")
+              st.border_width_left = 2 if col % 3 == 0 else 1
+              st.border_width_top = 2 if row % 3 == 0 else 1
+              st.border_width_right = 5 if col % 3 == 2 else 1
+              st.border_width_bottom = 5 if row % 3 == 2 else 1
+              st.corner_radius_top_left = 1
+              st.corner_radius_top_right = 1
+              st.corner_radius_bottom_left = 1
+              st.corner_radius_bottom_right = 1
+              return st
+
+          '''
+          if "func _sudoku_cell_style(" not in s:
+              marker = "func _build_ui() -> void:"
+              if marker not in s:
+                  raise SystemExit("Could not locate _build_ui()")
+              s = s.replace(marker, helper + marker, 1)
+          s = s.replace('board_grid.add_theme_constant_override("h_separation", 2)', 'board_grid.add_theme_constant_override("h_separation", 0)')
+          s = s.replace('board_grid.add_theme_constant_override("v_separation", 2)', 'board_grid.add_theme_constant_override("v_separation", 0)')
+          old = '''                  cell.add_theme_stylebox_override("normal", _style(Color("#e8e9f8"), 4))
+                  cell.add_theme_stylebox_override("hover", _style(Color("#c8f4ff"), 4))
+                  cell.add_theme_stylebox_override("pressed", _style(Color("#78dff0"), 4))'''
+          new = '''                  var cell_row := i / 9
+                  var cell_col := i % 9
+                  cell.add_theme_stylebox_override("normal", _sudoku_cell_style(Color("#e8e9f8"), cell_row, cell_col))
+                  cell.add_theme_stylebox_override("hover", _sudoku_cell_style(Color("#c8f4ff"), cell_row, cell_col))
+                  cell.add_theme_stylebox_override("pressed", _sudoku_cell_style(Color("#78dff0"), cell_row, cell_col))'''
+          if old not in s:
+              raise SystemExit("Could not locate the Sudoku cell styles; refusing a partial patch")
+          s = s.replace(old, new, 1)
+          p.write_text(s)
+          print("Applied clear, thick 3x3 Sudoku block borders.")
+          PY
+
       - name: Inspect game screens and scripts
         shell: bash
         run: |
