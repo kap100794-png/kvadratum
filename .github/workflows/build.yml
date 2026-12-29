@@ -1191,6 +1191,7 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 1200
           script: |
+            bash -euo pipefail <<'BASH'
             echo "Workspace APK candidates:"
             find "$GITHUB_WORKSPACE" -type f -iname "*.apk" -print || true
             PROJECT_DIR="${PROJECT_DIR:-$(find "$GITHUB_WORKSPACE/project" -name project.godot -print -quit | xargs dirname)}"
@@ -1217,6 +1218,7 @@ jobs:
             test -s "$PROJECT_DIR/emulator-screens/01-start.png"
             test -s "$PROJECT_DIR/emulator-screens/02-menu.png"
             cat /tmp/kvadratum-logcat.txt
+            BASH
 
       - name: Upload emulator screenshots
         uses: actions/upload-artifact@v4
