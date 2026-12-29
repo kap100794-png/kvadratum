@@ -1191,9 +1191,11 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 1200
           script: |
+            echo "Workspace APK candidates:"
+            find "$GITHUB_WORKSPACE" -type f -iname "*.apk" -print || true
             PROJECT_DIR="$(find "$GITHUB_WORKSPACE/project" -name project.godot -print -quit | xargs dirname)"
-            APK="$(find "$GITHUB_WORKSPACE/project" -type f -name Kvadratum.apk -print -quit)"
-            test -n "$APK" && test -f "$APK" || { echo "APK not found under $GITHUB_WORKSPACE/project"; exit 1; }
+            APK="$(find "$GITHUB_WORKSPACE" -type f -iname "*.apk" -print -quit)"
+            test -n "$APK" && test -f "$APK" || { echo "APK not found under $GITHUB_WORKSPACE"; exit 1; }
             APP_ID="$(/usr/local/lib/android/sdk/build-tools/34.0.0/aapt dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
             test -n "$APP_ID" || { echo "Could not read package name from $APK"; exit 1; }
             echo "Testing package: $APP_ID"
