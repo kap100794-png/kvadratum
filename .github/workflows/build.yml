@@ -1193,32 +1193,29 @@ jobs:
           script: |
             echo "Workspace APK candidates:"
             find "$GITHUB_WORKSPACE" -type f -iname "*.apk" -print || true
-            PROJECT_DIR="$(find "$GITHUB_WORKSPACE/project" -name project.godot -print -quit | xargs dirname)"
-            APK="$(find "$GITHUB_WORKSPACE" -type f -iname "*.apk" -print -quit)"
-            test -n "$APK" && test -f "$APK" || { echo "APK not found under $GITHUB_WORKSPACE"; exit 1; }
+            PROJECT_DIR="${PROJECT_DIR:-$(find "$GITHUB_WORKSPACE/project" -name project.godot -print -quit | xargs dirname)}"
+            APK="$PROJECT_DIR/build/Kvadratum.apk"
+            echo "Using project: $PROJECT_DIR"
+            echo "Using APK: $APK"
+            test -f "$APK" || { echo "APK not found at expected build path: $APK"; find "$GITHUB_WORKSPACE/project" -type f -iname "*.apk" -print || true; exit 1; }
             APP_ID="$(/usr/local/lib/android/sdk/build-tools/34.0.0/aapt dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
             test -n "$APP_ID" || { echo "Could not read package name from $APK"; exit 1; }
             echo "Testing package: $APP_ID"
             adb install -r "$APK"
             adb shell monkey -p "$APP_ID" 1
-            sleep 12
-            adb logcat -d -s Godot:V Godot:W Godot:E AndroidRuntime:E > /tmp/kvadratum-logcat.txt
-            if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Parse Error|Failed to load" /tmp/kvadratum-logcat.txt; then exit 1; fi
+            sleep 15
             mkdir -p "$PROJECT_DIR/emulator-screens"
             adb shell screencap -p /sdcard/kvadratum-start.png
             adb pull /sdcard/kvadratum-start.png "$PROJECT_DIR/emulator-screens/01-start.png"
-            adb shell input tap 360 850
-            sleep 2
+            adb shell input tap 540 1190
+            sleep 4
             adb shell screencap -p /sdcard/kvadratum-menu.png
             adb pull /sdcard/kvadratum-menu.png "$PROJECT_DIR/emulator-screens/02-menu.png"
-            adb shell input tap 360 570
-            sleep 2
-            adb shell screencap -p /sdcard/kvadratum-difficulty.png
-            adb pull /sdcard/kvadratum-difficulty.png "$PROJECT_DIR/emulator-screens/03-difficulty.png"
-            adb shell input tap 360 650
-            sleep 4
-            adb shell screencap -p /sdcard/kvadratum-game.png
-            adb pull /sdcard/kvadratum-game.png "$PROJECT_DIR/emulator-screens/04-game.png"
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
+            adb logcat -d -s Godot:V Godot:W Godot:E AndroidRuntime:E > /tmp/kvadratum-logcat.txt
+            if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Parse Error|Failed to load" /tmp/kvadratum-logcat.txt; then exit 1; fi
+            test -s "$PROJECT_DIR/emulator-screens/01-start.png"
+            test -s "$PROJECT_DIR/emulator-screens/02-menu.png"
             cat /tmp/kvadratum-logcat.txt
 
       - name: Upload emulator screenshots
