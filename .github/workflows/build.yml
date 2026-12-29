@@ -573,6 +573,34 @@ jobs:
           print("Applied viewport-aware panel sizing.")
           PY
 
+      - name: Refine the interface to match the approved Godot concept
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text()
+          s = s.replace('emblem.text = "✦   9   ✦"', 'emblem.text = "✧   9   ✧"')
+          s = s.replace('Color("#29345d")', 'Color("#35246f")')
+          s = s.replace('Color("#53618f")', 'Color("#7660b5")')
+          s = s.replace('Color("#3a4776")', 'Color("#4b3690")')
+          needle = '''              var title := Label.new()
+              title.text = "ГЛАВНОЕ МЕНЮ"'''
+          insert = '''              var crest := Label.new()
+              crest.text = "✦   9   ✦"
+              crest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              crest.add_theme_font_size_override("font_size", 48)
+              crest.add_theme_color_override("font_color", Color("#ffe28a"))
+              col.add_child(crest)
+              var title := Label.new()
+              title.text = "ГЛАВНОЕ МЕНЮ"'''
+          if needle in s and 'crest.text = "✦   9   ✦"' not in s:
+              s = s.replace(needle, insert, 1)
+          p.write_text(s)
+          print("Applied approved purple-and-gold menu refinement.")
+          PY
+
       - name: Inspect game screens and scripts
         shell: bash
         run: |
