@@ -721,6 +721,46 @@ jobs:
           print("Fresh randomized Sudoku generation and thick 3x3 borders applied.")
           PY
 
+
+      - name: Mark completed Sudoku numbers
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text(encoding="utf-8")
+          if "var number_buttons: Array = []" not in s:
+              s = s.replace("var cell_buttons: Array = []\\n", "var cell_buttons: Array = []\\nvar number_buttons: Array = []\\n", 1)
+          if "number_buttons.clear()" not in s:
+              s = s.replace("              for n in range(1, 10):\\n", "              number_buttons.clear()\\n              for n in range(1, 10):\\n", 1)
+          if "number_buttons.append(b)" not in s:
+              s = s.replace("                  numbers.add_child(b)\\n", "                  numbers.add_child(b)\\n                  number_buttons.append(b)\\n", 1)
+          marker = '    coin_label.text = "🪙 " + str(coins) + "   ⭐ Ур. " + str(level)\\n'
+          update = marker + '''    for n in range(1, 10):
+          if number_buttons.size() >= 9:
+              var placed := 0
+              for rr in range(9):
+                  for cc in range(9):
+                      if int(board[rr][cc]) == n:
+                          placed += 1
+              var number_button: Button = number_buttons[n - 1]
+              var completed := placed == 9
+              number_button.disabled = completed
+              number_button.text = str(n) + (" ✓" if completed else "")
+              number_button.add_theme_color_override("font_color", Color("#fff0bd") if not completed else Color("#a8f5d2"))
+              number_button.add_theme_color_override("font_disabled_color", Color("#a8f5d2"))
+              number_button.add_theme_stylebox_override("normal", _style(Color("#34436e") if not completed else Color("#185447"), 10))
+              number_button.add_theme_stylebox_override("disabled", _style(Color("#185447"), 10))
+'''
+          if "var completed := placed == 9" not in s:
+              if marker not in s:
+                  raise SystemExit("Could not locate end of _refresh() for number progress update")
+              s = s.replace(marker, update, 1)
+          p.write_text(s, encoding="utf-8")
+          print("Added live 1–9 completion tracking: completed digits are marked with a check and disabled.")
+          PY
+
       - name: Inspect game screens and scripts
         shell: bash
         run: |
@@ -851,8 +891,8 @@ jobs:
           emulator-boot-timeout: 1200
           script: |
             PROJECT_DIR="$(find "$GITHUB_WORKSPACE/project" -name project.godot -print -quit | xargs dirname)"
-            APK="$(find "$PROJECT_DIR/build" -maxdepth 1 -name Kvadratum.apk -print -quit)"
-            test -n "$APK" && test -f "$APK" || { echo "APK not found under $PROJECT_DIR/build"; exit 1; }
+            APK="$(find "$GITHUB_WORKSPACE/project" -type f -name Kvadratum.apk -print -quit)"
+            test -n "$APK" && test -f "$APK" || { echo "APK not found under $GITHUB_WORKSPACE/project"; exit 1; }
             APP_ID="$(/usr/local/lib/android/sdk/build-tools/34.0.0/aapt dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
             test -n "$APP_ID" || { echo "Could not read package name from $APK"; exit 1; }
             echo "Testing package: $APP_ID"
