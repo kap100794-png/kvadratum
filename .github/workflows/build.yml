@@ -714,9 +714,7 @@ jobs:
                   cell.add_theme_stylebox_override("normal", _sudoku_cell_style(Color("#e8e9f8"), cell_row, cell_col))
                   cell.add_theme_stylebox_override("hover", _sudoku_cell_style(Color("#c8f4ff"), cell_row, cell_col))
                   cell.add_theme_stylebox_override("pressed", _sudoku_cell_style(Color("#78dff0"), cell_row, cell_col))''')
-          s = s.replace('''            cell.add_theme_stylebox_override("normal", _style(color, 3))''', '''            cell.add_theme_stylebox_override("normal", _sudoku_cell_style(color, r, c))
-            cell.add_theme_stylebox_override("hover", _sudoku_cell_style(color.lightened(0.06), r, c))
-            cell.add_theme_stylebox_override("pressed", _sudoku_cell_style(color.darkened(0.04), r, c))''')
+          s = s.replace('''            cell.add_theme_stylebox_override("normal", _style(color, 3))''', '''            cell.add_theme_stylebox_override("normal", _sudoku_cell_style(color, r, c))''')
           s = s.replace("var cell_row := i / 9", "var cell_row: int = int(i / 9)")
 
           p.write_text(s, encoding="utf-8")
