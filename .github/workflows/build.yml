@@ -1191,11 +1191,11 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 1200
           script: |
-            bash -c 'set -e
+            set -e
             APK="$GITHUB_WORKSPACE/project/SudokuLegends_Godot/build/Kvadratum.apk"
             test -f "$APK" || { echo "APK not found: $APK"; find "$GITHUB_WORKSPACE" -type f -iname "*.apk" -print; exit 1; }
             echo "Installing APK: $APK"
-            APP_ID="$(/usr/local/lib/android/sdk/build-tools/34.0.0/aapt dump badging "$APK" | sed -n "s/^package: name=\\x27\\([^\\x27]*\\).*/\\1/p" | head -n 1)"
+            APP_ID="$(/usr/local/lib/android/sdk/build-tools/34.0.0/aapt dump badging "$APK" | awk -F\047 '/^package: name=/{print $2; exit}')"
             test -n "$APP_ID" || { echo "Could not read package name"; exit 1; }
             adb install -r "$APK"
             adb shell monkey -p "$APP_ID" 1
@@ -1213,7 +1213,7 @@ jobs:
             if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Parse Error|Failed to load" /tmp/kvadratum-logcat.txt; then exit 1; fi
             test -s "$SCREEN_DIR/01-start.png"
             test -s "$SCREEN_DIR/02-menu.png"
-            cat /tmp/kvadratum-logcat.txt'
+            cat /tmp/kvadratum-logcat.txt
 
       - name: Upload emulator screenshots
         uses: actions/upload-artifact@v4
