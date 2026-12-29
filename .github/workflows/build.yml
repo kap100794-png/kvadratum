@@ -648,14 +648,25 @@ jobs:
           mkdir -p "$PROJECT_DIR/build"
           godot --headless --verbose --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/Kvadratum.apk"
 
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kvadratum-Android-APK
+          path: project/**/build/Kvadratum.apk
+          if-no-files-found: warn
+
       - name: Run APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
-          target: google_apis
+          api-level: 29
+          target: default
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           disable-animations: true
           script: |
             APK="$PROJECT_DIR/build/Kvadratum.apk"
@@ -691,9 +702,3 @@ jobs:
           path: project/**/emulator-screens/*.png
           if-no-files-found: ignore
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Kvadratum-Android-APK
-          path: project/**/build/Kvadratum.apk
-          if-no-files-found: error
