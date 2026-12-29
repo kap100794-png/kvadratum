@@ -609,47 +609,117 @@ jobs:
           echo "=== COMPLETE GAMEPLAY SCRIPT ==="
           sed -n '1,900p' "$PROJECT_DIR/scripts/main.gd"
 
-      - name: Strengthen Sudoku 3x3 block separators
+      - name: Generate fresh Sudoku puzzles and emphasize 3x3 blocks
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import os, re
           p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
-          s = p.read_text()
+          s = p.read_text(encoding="utf-8")
+
+          # Keep the existing, known-valid puzzle templates, but randomize rows,
+          # columns and digit symbols together with their solutions each game.
+          s = re.sub(r'const SOLUTION = \[.*?\]\n', 'var solution: Array = []\n', s, count=1, flags=re.S)
+          s = s.replace('var fixed: Array = []\n', 'var fixed: Array = []\nvar current_difficulty := "Лёгкий"\n', 1)
+
+          new_game = '''func _new_game(difficulty: String) -> void:
+              current_difficulty = difficulty
+              var base_rows: Array = PUZZLES[difficulty]
+              var base_solution: Array = [
+                  "534678912", "672195348", "198342567",
+                  "859761423", "426853791", "713924856",
+                  "961537284", "287419635", "345286179"
+              ]
+              var bands := [0, 1, 2]
+              var stacks := [0, 1, 2]
+              bands.shuffle()
+              stacks.shuffle()
+              var row_order: Array = []
+              var col_order: Array = []
+              for band in bands:
+                  var within := [0, 1, 2]
+                  within.shuffle()
+                  for offset in within:
+                      row_order.append(band * 3 + offset)
+              for stack in stacks:
+                  var within := [0, 1, 2]
+                  within.shuffle()
+                  for offset in within:
+                      col_order.append(stack * 3 + offset)
+              var digits := [1, 2, 3, 4, 5, 6, 7, 8, 9]
+              digits.shuffle()
+              var digit_map := {}
+              for i in range(9):
+                  digit_map[i + 1] = digits[i]
+              board.clear()
+              fixed.clear()
+              solution.clear()
+              for r in range(9):
+                  var row: Array = []
+                  var fixed_row: Array = []
+                  var solution_row: Array = []
+                  for c in range(9):
+                      var br: int = row_order[r]
+                      var bc: int = col_order[c]
+                      var solved_value := int(base_solution[br].substr(bc, 1))
+                      var mapped_solution: int = digit_map[solved_value]
+                      var given_value := int(base_rows[br].substr(bc, 1))
+                      var mapped_given := 0 if given_value == 0 else int(digit_map[given_value])
+                      row.append(mapped_given)
+                      fixed_row.append(mapped_given != 0)
+                      solution_row.append(mapped_solution)
+                  board.append(row)
+                  fixed.append(fixed_row)
+                  solution.append(solution_row)
+              mistakes = 0
+              seconds = 0
+              selected = Vector2i(-1, -1)
+              _refresh()
+              _save_game()
+
+          '''
+          s, n = re.subn(r'func _new_game\(difficulty: String\) -> void:.*?(?=func _select_cell\()', new_game, s, count=1, flags=re.S)
+          if n != 1:
+              raise SystemExit("Could not replace _new_game()")
+
+          s = s.replace('SOLUTION[r].substr(c, 1).to_int()', 'int(solution[r][c])')
+          s = s.replace('int(SOLUTION[r].substr(c, 1))', 'int(solution[r][c])')
+          s = s.replace('cfg.set_value("game", "fixed", fixed)', 'cfg.set_value("game", "fixed", fixed)\n    cfg.set_value("game", "solution", solution)\n    cfg.set_value("game", "difficulty", current_difficulty)')
+          s = s.replace('var saved_fixed = cfg.get_value("game", "fixed", [])', 'var saved_fixed = cfg.get_value("game", "fixed", [])\n    var saved_solution = cfg.get_value("game", "solution", [])')
+          s = s.replace('if saved_board.size() != 9 or saved_fixed.size() != 9:', 'if saved_board.size() != 9 or saved_fixed.size() != 9 or saved_solution.size() != 9:')
+          s = s.replace('fixed = saved_fixed\n', 'fixed = saved_fixed\n    solution = saved_solution\n    current_difficulty = str(cfg.get_value("game", "difficulty", "Лёгкий"))\n', 1)
+
+          # Border widths live on each cell style, with zero grid spacing so
+          # the 3x3 separators form continuous, high-contrast dividers.
           helper = '''func _sudoku_cell_style(fill: Color, row: int, col: int) -> StyleBoxFlat:
               var st := StyleBoxFlat.new()
               st.bg_color = fill
               st.border_color = Color("#283052")
               st.border_width_left = 2 if col % 3 == 0 else 1
               st.border_width_top = 2 if row % 3 == 0 else 1
-              st.border_width_right = 5 if col % 3 == 2 else 1
-              st.border_width_bottom = 5 if row % 3 == 2 else 1
+              st.border_width_right = 4 if col % 3 == 2 else 1
+              st.border_width_bottom = 4 if row % 3 == 2 else 1
               return st
 
           '''
           if "func _sudoku_cell_style(" not in s:
-              marker = "func _build_ui() -> void:"
-              if marker not in s:
-                  raise SystemExit("Could not locate _build_ui()")
-              s = s.replace(marker, helper + marker, 1)
-          s = re.sub(r'(board_grid\.add_theme_constant_override\("h_separation", )\d+(\))', r'\g<1>0\2', s)
-          s = re.sub(r'(board_grid\.add_theme_constant_override\("v_separation", )\d+(\))', r'\g<1>0\2', s)
-          pattern = re.compile(r'^(\s*)cell\.add_theme_stylebox_override\("(normal|hover|pressed)", _style\(Color\("(#[0-9a-fA-F]+)"\), 4\)\)', re.M)
-          matches = list(pattern.finditer(s))
-          if len(matches) < 3:
-              raise SystemExit(f"Expected 3 cell style lines, found {len(matches)}")
-          for m in reversed(matches[:3]):
-              indent, state, color = m.group(1), m.group(2), m.group(3)
-              replacement = f'{indent}cell.add_theme_stylebox_override("{state}", _sudoku_cell_style(Color("{color}"), cell_row, cell_col))'
-              s = s[:m.start()] + replacement + s[m.end():]
-          anchor = matches[0]
-          line_start = s.rfind("\\n", 0, anchor.start()) + 1
-          indent = re.match(r'\\s*', s[line_start:]).group(0)
-          insert = indent + "var cell_row := i / 9\\n" + indent + "var cell_col := i % 9\\n"
-          s = s[:line_start] + insert + s[line_start:]
-          p.write_text(s)
-          print("Applied thick 3x3 separators using indentation-independent matching.")
+              s = s.replace("func _build_ui() -> void:", helper + "func _build_ui() -> void:", 1)
+          s = s.replace('board_grid.add_theme_constant_override("h_separation", 2)', 'board_grid.add_theme_constant_override("h_separation", 0)')
+          s = s.replace('board_grid.add_theme_constant_override("v_separation", 2)', 'board_grid.add_theme_constant_override("v_separation", 0)')
+          s = s.replace('''                  cell.add_theme_stylebox_override("normal", _style(Color("#e8e9f8"), 4))
+                  cell.add_theme_stylebox_override("hover", _style(Color("#c8f4ff"), 4))
+                  cell.add_theme_stylebox_override("pressed", _style(Color("#78dff0"), 4))''', '''                  var cell_row := i / 9
+                  var cell_col := i % 9
+                  cell.add_theme_stylebox_override("normal", _sudoku_cell_style(Color("#e8e9f8"), cell_row, cell_col))
+                  cell.add_theme_stylebox_override("hover", _sudoku_cell_style(Color("#c8f4ff"), cell_row, cell_col))
+                  cell.add_theme_stylebox_override("pressed", _sudoku_cell_style(Color("#78dff0"), cell_row, cell_col))''')
+          s = s.replace('cell.add_theme_stylebox_override("normal", _style(color, 3))', '''cell.add_theme_stylebox_override("normal", _sudoku_cell_style(color, r, c))
+              cell.add_theme_stylebox_override("hover", _sudoku_cell_style(color.lightened(0.06), r, c))
+              cell.add_theme_stylebox_override("pressed", _sudoku_cell_style(color.darkened(0.04), r, c))''')
+
+          p.write_text(s, encoding="utf-8")
+          print("Fresh randomized Sudoku generation and thick 3x3 borders applied.")
           PY
 
       - name: Inspect game screens and scripts
