@@ -996,6 +996,69 @@ jobs:
           print("Daily calendar and one-time daily completion added.")
           PY
 
+      - name: Add daily challenge streaks and monthly rewards
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text(encoding="utf-8")
+          if "func _check_daily_milestones() -> void:" not in s:
+              methods = r'''
+          func _check_daily_milestones() -> void:
+              var cfg := ConfigFile.new()
+              var path := "user://daily_rewards.cfg"
+              cfg.load(path)
+              var month_key := current_daily_date.substr(0, 7)
+              var month_days := 30
+              var year := int(current_daily_date.substr(0, 4))
+              var month := int(current_daily_date.substr(5, 2))
+              var next_month := month + 1
+              var next_year := year
+              if next_month > 12:
+                  next_month = 1
+                  next_year += 1
+              var first := "%04d-%02d-01T00:00:00" % [year, month]
+              var next_first := "%04d-%02d-01T00:00:00" % [next_year, next_month]
+              month_days = int((Time.get_unix_time_from_datetime_string(next_first) - Time.get_unix_time_from_datetime_string(first)) / 86400)
+              var month_count := 0
+              for completed_key in daily_completed_dates:
+                  if str(completed_key).begins_with(month_key):
+                      month_count += 1
+              var awarded: Array = cfg.get_value("rewards", "awarded", [])
+              var coins := int(cfg.get_value("rewards", "coins", 0))
+              if month_count >= 7 and not awarded.has(month_key + "-7"):
+                  awarded.append(month_key + "-7")
+                  coins += 100
+                  status_label.text = "🏅 Серия недели! +100 монет"
+              if month_count >= 15 and not awarded.has(month_key + "-15"):
+                  awarded.append(month_key + "-15")
+                  coins += 250
+                  status_label.text = "🏆 Половина месяца! +250 монет"
+              if month_count >= month_days and not awarded.has(month_key + "-full"):
+                  awarded.append(month_key + "-full")
+                  coins += 1000
+                  status_label.text = "👑 МАСТЕР МЕСЯЦА! Все испытания пройдены • +1000 монет"
+              cfg.set_value("rewards", "awarded", awarded)
+              cfg.set_value("rewards", "coins", coins)
+              cfg.save(path)
+
+          '''
+              # Add helper before the daily entry point, keeping it at top-level.
+              anchor = "          func _start_daily_game() -> void:"
+              if anchor not in s:
+                  raise SystemExit("Daily game function not found for milestone integration")
+              s = s.replace(anchor, methods + anchor, 1)
+          win = '                daily_completed_dates.append(current_daily_date)\n'
+          if win not in s:
+              raise SystemExit("Daily completion marker not found")
+          if "                _check_daily_milestones()\n" not in s:
+              s = s.replace(win, win + "                _check_daily_milestones()\n", 1)
+          p.write_text(s, encoding="utf-8")
+          print("Added persistent monthly milestone awards: 7 days, 15 days, and full month.")
+          PY
+
       - name: Inspect game screens and scripts
         shell: bash
         run: |
