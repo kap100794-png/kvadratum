@@ -972,7 +972,7 @@ jobs:
               current_daily_date = key
               daily_mode = true
               seed(hash(key))
-              _new_game("Средний")
+              _new_game("Лёгкий")
               _start_game()
               if is_instance_valid(status_label):
                   status_label.text = "✦ ЕЖЕДНЕВНЫЙ ВЫЗОВ • " + key
