@@ -1439,6 +1439,7 @@ jobs:
           script: |
             bash -Eeuo pipefail <<'BASH'
             adb_timeout() { timeout --signal=TERM --kill-after=10s 45s adb "$@"; }
+            PROJECT_DIR="$GITHUB_WORKSPACE/project/SudokuLegends_Godot"
             APK="$PROJECT_DIR/build/Kvadratum.apk"
             test -f "$APK" || { echo "APK not found: $APK"; find "$PROJECT_DIR" -type f -iname '*.apk' -print; exit 1; }
             echo "Installing APK: $APK"
