@@ -1339,13 +1339,49 @@ jobs:
                   push_error("Victory state was not activated")
                   quit(1)
                   return
+              var victory_overlay = game.get("start_screen")
+              if victory_overlay == null or not is_instance_valid(victory_overlay):
+                  push_error("Victory overlay was not created")
+                  quit(1)
+                  return
+              var buttons: Array[Node] = victory_overlay.find_children("*", "Button", true, false)
+              var captions: Array[String] = []
+              for button in buttons:
+                  captions.append(button.text)
+              for expected in ["НОВАЯ ИГРА", "ВЫБРАТЬ УРОВЕНЬ", "ГЛАВНОЕ МЕНЮ"]:
+                  var found := false
+                  for caption in captions:
+                      if expected in caption:
+                          found = true
+                  if not found:
+                      push_error("Missing victory action: " + expected)
+                      quit(1)
+                      return
               var before: int = game.get("seconds")
               game.call("_tick")
               if game.get("seconds") != before:
                   push_error("Timer continued after victory")
                   quit(1)
                   return
-              print("PASS: solved board triggers victory and timer remains frozen.")
+              game.call("_show_difficulty_menu")
+              var difficulty_overlay = game.get("start_screen")
+              if difficulty_overlay == null or not is_instance_valid(difficulty_overlay):
+                  push_error("Difficulty selection did not open")
+                  quit(1)
+                  return
+              var difficulty_buttons: Array[Node] = difficulty_overlay.find_children("*", "Button", true, false)
+              var has_easy := false
+              var has_medium := false
+              var has_hard := false
+              for button in difficulty_buttons:
+                  has_easy = has_easy or "Лёгкий" in button.text
+                  has_medium = has_medium or "Средний" in button.text
+                  has_hard = has_hard or "Сложный" in button.text
+              if not (has_easy and has_medium and has_hard):
+                  push_error("Difficulty screen is missing one or more levels")
+                  quit(1)
+                  return
+              print("PASS: victory overlay, all three actions, frozen timer, and difficulty choices verified.")
               quit(0)
           GDSCRIPT
           godot --headless --path "$PROJECT_DIR" --script "$PROJECT_DIR/verify_victory.gd" 2>&1 | tee /tmp/kvadratum-victory-test.log
