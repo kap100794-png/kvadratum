@@ -1437,48 +1437,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 600
           script: |
-            bash -Eeuo pipefail <<'BASH'
-            adb_timeout() { timeout --signal=TERM --kill-after=10s 45s adb "$@"; }
-            PROJECT_DIR="$GITHUB_WORKSPACE/project/SudokuLegends_Godot"
-            APK="$PROJECT_DIR/build/Kvadratum.apk"
-            test -f "$APK" || { echo "APK not found: $APK"; find "$PROJECT_DIR" -type f -iname '*.apk' -print; exit 1; }
-            echo "Installing APK: $APK"
-            APP_ID=$(/usr/local/lib/android/sdk/build-tools/34.0.0/aapt dump badging "$APK" | awk -F"'" '/^package: name=/{print $2; exit}')
-            test -n "$APP_ID"
-            adb_timeout install -r "$APK"
-            adb_timeout shell monkey -p "$APP_ID" 1
-            sleep 25
-            mkdir -p "$PROJECT_DIR/emulator-screens"
-            adb_timeout shell screencap -p /sdcard/kvadratum-launch.png
-            adb_timeout pull /sdcard/kvadratum-launch.png "$PROJECT_DIR/emulator-screens/01-launch.png"
-            adb_timeout shell input tap 370 910
-            sleep 12
-            adb_timeout shell screencap -p /sdcard/kvadratum-start.png
-            adb_timeout pull /sdcard/kvadratum-start.png "$PROJECT_DIR/emulator-screens/02-start.png"
-            adb_timeout shell input tap 540 1185
-            sleep 6
-            adb_timeout shell screencap -p /sdcard/kvadratum-menu.png
-            adb_timeout pull /sdcard/kvadratum-menu.png "$PROJECT_DIR/emulator-screens/03-menu.png"
-            adb_timeout shell input tap 540 850
-            sleep 8
-            adb_timeout shell screencap -p /sdcard/kvadratum-game.png
-            adb_timeout pull /sdcard/kvadratum-game.png "$PROJECT_DIR/emulator-screens/04-game.png"
-            adb_timeout shell input tap 860 530
-            sleep 4
-            adb_timeout shell input tap 540 825
-            sleep 10
-            adb_timeout shell screencap -p /sdcard/kvadratum-gameplay.png
-            adb_timeout pull /sdcard/kvadratum-gameplay.png "$PROJECT_DIR/emulator-screens/05-gameplay.png"
-            adb_timeout shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
-            adb_timeout logcat -d -s Godot:V Godot:W Godot:E AndroidRuntime:E > /tmp/kvadratum-logcat.txt
-            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/kvadratum-logcat.txt; then
-              exit 1
-            fi
-            for shot in 01-launch 02-start 03-menu 04-game 05-gameplay; do
-              test -s "$PROJECT_DIR/emulator-screens/$shot.png"
-            done
-            echo "PASS: APK installed, launched, navigated, and all five emulator screenshots captured."
-            BASH
+            bash -Eeuo pipefail -c 'APK="$GITHUB_WORKSPACE/project/SudokuLegends_Godot/build/Kvadratum.apk"; DIR="$GITHUB_WORKSPACE/project/SudokuLegends_Godot"; test -f "$APK"; APP_ID=$(/usr/local/lib/android/sdk/build-tools/34.0.0/aapt dump badging "$APK" | awk -F"\\047" "/^package: name=/{print \\$2; exit}"); test -n "$APP_ID"; timeout 60s adb install -r "$APK"; timeout 30s adb shell monkey -p "$APP_ID" 1; sleep 25; mkdir -p "$DIR/emulator-screens"; timeout 30s adb shell screencap -p /sdcard/kvadratum-launch.png; timeout 30s adb pull /sdcard/kvadratum-launch.png "$DIR/emulator-screens/01-launch.png"; timeout 30s adb shell input tap 370 910; sleep 12; timeout 30s adb shell screencap -p /sdcard/kvadratum-start.png; timeout 30s adb pull /sdcard/kvadratum-start.png "$DIR/emulator-screens/02-start.png"; timeout 30s adb shell input tap 540 1185; sleep 6; timeout 30s adb shell screencap -p /sdcard/kvadratum-menu.png; timeout 30s adb pull /sdcard/kvadratum-menu.png "$DIR/emulator-screens/03-menu.png"; timeout 30s adb shell input tap 540 850; sleep 8; timeout 30s adb shell screencap -p /sdcard/kvadratum-game.png; timeout 30s adb pull /sdcard/kvadratum-game.png "$DIR/emulator-screens/04-game.png"; timeout 30s adb shell input tap 860 530; sleep 4; timeout 30s adb shell input tap 540 825; sleep 10; timeout 30s adb shell screencap -p /sdcard/kvadratum-gameplay.png; timeout 30s adb pull /sdcard/kvadratum-gameplay.png "$DIR/emulator-screens/05-gameplay.png"; timeout 30s adb logcat -d -s Godot:V Godot:W Godot:E AndroidRuntime:E > /tmp/kvadratum-logcat.txt; ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/kvadratum-logcat.txt; for shot in 01-launch 02-start 03-menu 04-game 05-gameplay; do test -s "$DIR/emulator-screens/$shot.png"; done; echo "PASS: APK installed, launched, navigated, and all five emulator screenshots captured."'
 
       - name: Upload emulator screenshots
         uses: actions/upload-artifact@v4
