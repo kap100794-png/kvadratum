@@ -1072,12 +1072,12 @@ jobs:
           s = p.read_text(encoding="utf-8")
 
           if "var game_finished := false" not in s:
-              s = s.replace("var seconds := 0\\n", "var seconds := 0\\nvar game_finished := false\\n", 1)
+              s = s.replace("var seconds := 0\n", "var seconds := 0\nvar game_finished := false\n", 1)
 
           # Start/restart must always unlock the board and reset the completion state.
           s = re.sub(
-              r"func _start_game\\(\\) -> void:\\n.*?(?=\\nfunc |\\Z)",
-              "func _start_game() -> void:\\n    game_finished = false\\n    if is_instance_valid(start_screen):\\n        start_screen.queue_free()\\n    start_screen = null\\n",
+              r"func _start_game\(\) -> void:\n.*?(?=\nfunc |\Z)",
+              "func _start_game() -> void:\n    game_finished = false\n    if is_instance_valid(start_screen):\n        start_screen.queue_free()\n    start_screen = null\n",
               s, count=1, flags=re.S
           )
 
@@ -1107,7 +1107,7 @@ jobs:
                   _save_game()
 
           '''
-          s, count = re.subn(r"func _enter_number\\(n: int\\) -> void:.*?(?=func _erase\\(\\) -> void:)", enter, s, count=1, flags=re.S)
+          s, count = re.subn(r"func _enter_number\(n: int\) -> void:.*?(?=func _erase\(\) -> void:)", enter, s, count=1, flags=re.S)
           if count != 1:
               raise SystemExit("Could not safely replace _enter_number()")
 
@@ -1120,7 +1120,7 @@ jobs:
                   status_label.text = "Продолжай! Заполнено " + str(_filled_count()) + " из 81."
 
           '''
-          s, count = re.subn(r"func _check_board\\(\\) -> void:.*?(?=func _is_complete\\(\\) -> bool:)", check, s, count=1, flags=re.S)
+          s, count = re.subn(r"func _check_board\(\) -> void:.*?(?=func _is_complete\(\) -> bool:)", check, s, count=1, flags=re.S)
           if count != 1:
               raise SystemExit("Could not safely replace _check_board()")
 
@@ -1187,7 +1187,7 @@ jobs:
               title.add_theme_color_override("font_color", Color("#ffe28a"))
               col.add_child(title)
               var stats := Label.new()
-              stats.text = "Время: %02d:%02d\\nОшибки: %d\\nНаграда: +100 монет" % [seconds / 60, seconds % 60, mistakes]
+              stats.text = "Время: %02d:%02d\nОшибки: %d\nНаграда: +100 монет" % [seconds / 60, seconds % 60, mistakes]
               stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
               stats.add_theme_font_size_override("font_size", 18)
               stats.add_theme_color_override("font_color", Color("#d6e5ff"))
@@ -1211,14 +1211,14 @@ jobs:
                   _save_game()
 
           '''
-          s, count = re.subn(r"func _tick\\(\\) -> void:.*?(?=func _label\\()", tick, s, count=1, flags=re.S)
+          s, count = re.subn(r"func _tick\(\) -> void:.*?(?=func _label\()", tick, s, count=1, flags=re.S)
           if count != 1:
               raise SystemExit("Could not safely replace _tick()")
 
           # Prevent edits through secondary controls after victory.
           for fn in ["_erase", "_hint"]:
-              pat = rf"(func {fn}\\(\\) -> void:\\n)"
-              s, n = re.subn(pat, r"\\1    if game_finished:\\n        return\\n", s, count=1)
+              pat = rf"(func {fn}\(\) -> void:\n)"
+              s, n = re.subn(pat, r"\1    if game_finished:\n        return\n", s, count=1)
               if n != 1:
                   raise SystemExit(f"Could not guard {fn}()")
 
