@@ -1308,6 +1308,50 @@ jobs:
             exit 1
           fi
 
+      - name: Verify Sudoku victory and timer freeze
+        shell: bash
+        run: |
+          cat > "$PROJECT_DIR/verify_victory.gd" <<'GDSCRIPT'
+          extends SceneTree
+
+          func _initialize() -> void:
+              call_deferred("_run_test")
+
+          func _run_test() -> void:
+              var script = load("res://scripts/main.gd")
+              if script == null:
+                  push_error("Could not load main.gd")
+                  quit(1)
+                  return
+              var game = script.new()
+              root.add_child(game)
+              await process_frame
+              game.call("_new_game", "Лёгкий")
+              var solved: Array = game.get("solution").duplicate(true)
+              game.set("board", solved)
+              if not game.call("_is_complete"):
+                  push_error("Solved board was not recognized as complete")
+                  quit(1)
+                  return
+              game.set("seconds", 37)
+              game.call("_finish_game")
+              if not game.get("game_finished"):
+                  push_error("Victory state was not activated")
+                  quit(1)
+                  return
+              var before: int = game.get("seconds")
+              game.call("_tick")
+              if game.get("seconds") != before:
+                  push_error("Timer continued after victory")
+                  quit(1)
+                  return
+              print("PASS: solved board triggers victory and timer remains frozen.")
+              quit(0)
+          GDSCRIPT
+          godot --headless --path "$PROJECT_DIR" --script "$PROJECT_DIR/verify_victory.gd" 2>&1 | tee /tmp/kvadratum-victory-test.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" /tmp/kvadratum-victory-test.log; then
+            exit 1
+          fi
       - name: Enable x86_64 for emulator validation
         shell: bash
         run: |
