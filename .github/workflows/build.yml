@@ -601,88 +601,6 @@ jobs:
           print("Applied approved purple-and-gold menu refinement.")
           PY
 
-      - name: Premium visual polish and responsive interaction
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
-          s = p.read_text(encoding="utf-8")
-
-          # Replace the flat gameplay backdrop with a subtle diagonal night-sky gradient.
-          s = s.replace('''              var bg := ColorRect.new()
-              bg.color = Color("#090d20")
-              bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-              add_child(bg)''', '''              var bg := TextureRect.new()
-              var night_gradient := Gradient.new()
-              night_gradient.colors = [Color("#090d20"), Color("#17102f"), Color("#101a35")]
-              night_gradient.offsets = [0.0, 0.58, 1.0]
-              var night_texture := GradientTexture2D.new()
-              night_texture.gradient = night_gradient
-              night_texture.fill_from = Vector2(0.0, 0.0)
-              night_texture.fill_to = Vector2(1.0, 1.0)
-              bg.texture = night_texture
-              bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-              bg.stretch_mode = TextureRect.STRETCH_SCALE
-              bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-              bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-              add_child(bg)''', 1)
-
-          # Add a restrained premium finish to existing panels and buttons without changing layout.
-          polish = r'''func _polish_visual_tree(node: Node) -> void:
-              for child in node.get_children():
-                  if child is PanelContainer:
-                      var panel := child as PanelContainer
-                      var panel_style := panel.get_theme_stylebox("panel")
-                      if panel_style is StyleBoxFlat:
-                          var elevated := (panel_style as StyleBoxFlat).duplicate()
-                          elevated.shadow_color = Color(0.02, 0.03, 0.10, 0.32)
-                          elevated.shadow_size = 8
-                          elevated.shadow_offset = Vector2(0, 3)
-                          panel.add_theme_stylebox_override("panel", elevated)
-                  elif child is Button:
-                      var button := child as Button
-                      button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-                      var normal_style := button.get_theme_stylebox("normal")
-                      if normal_style is StyleBoxFlat:
-                          var elevated_button := (normal_style as StyleBoxFlat).duplicate()
-                          elevated_button.shadow_color = Color(0.02, 0.03, 0.10, 0.24)
-                          elevated_button.shadow_size = 3
-                          elevated_button.shadow_offset = Vector2(0, 2)
-                          button.add_theme_stylebox_override("normal", elevated_button)
-                      var focus_style := button.get_theme_stylebox("focus")
-                      if focus_style is StyleBoxFlat:
-                          button.add_theme_stylebox_override("focus", (focus_style as StyleBoxFlat).duplicate())
-                      if not button.mouse_entered.is_connected(_on_ui_button_hover.bind(button, true)):
-                          button.mouse_entered.connect(_on_ui_button_hover.bind(button, true))
-                          button.mouse_exited.connect(_on_ui_button_hover.bind(button, false))
-                  _polish_visual_tree(child)
-
-          func _on_ui_button_hover(button: Button, hovering: bool) -> void:
-              if not is_instance_valid(button) or button.disabled:
-                  return
-              var target := Vector2(1.018, 1.018) if hovering else Vector2.ONE
-              var tween := create_tween()
-              tween.set_trans(Tween.TRANS_QUAD)
-              tween.set_ease(Tween.EASE_OUT)
-              tween.tween_property(button, "scale", target, 0.10)
-
-          '''
-          if "func _polish_visual_tree(node: Node)" not in s:
-              s = s.replace("func _build_ui() -> void:", polish + "func _build_ui() -> void:", 1)
-          footer = '              content.add_child(footer)\n'
-          if "_polish_visual_tree(content)" not in s:
-              if footer not in s:
-                  raise SystemExit("Gameplay footer anchor not found; refusing unsafe UI patch")
-              s = s.replace(footer, footer + "              _polish_visual_tree(content)\n", 1)
-
-          # Make the board and its surrounding panel feel like one premium instrument.
-          s = s.replace('board_style.set_border_width_all(2)', 'board_style.set_border_width_all(2)\n              board_style.shadow_color = Color(0.02, 0.03, 0.10, 0.42)\n              board_style.shadow_size = 10\n              board_style.shadow_offset = Vector2(0, 4)', 1)
-          p.write_text(s, encoding="utf-8")
-          print("Premium gradient, panel depth, and subtle button interaction polish applied.")
-          PY
-
       - name: Inspect exact Sudoku grid implementation
         shell: bash
         run: |
@@ -1142,6 +1060,170 @@ jobs:
               s = s.replace(win, win + "                _check_daily_milestones()\n", 1)
           p.write_text(s, encoding="utf-8")
           print("Added persistent monthly milestone awards: 7 days, 15 days, and full month.")
+          PY
+
+      - name: Add proper Sudoku victory flow and stop the timer
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text(encoding="utf-8")
+
+          if "var game_finished := false" not in s:
+              s = s.replace("var seconds := 0\\n", "var seconds := 0\\nvar game_finished := false\\n", 1)
+
+          # Start/restart must always unlock the board and reset the completion state.
+          s = re.sub(
+              r"func _start_game\\(\\) -> void:\\n.*?(?=\\nfunc |\\Z)",
+              "func _start_game() -> void:\\n    game_finished = false\\n    if is_instance_valid(start_screen):\\n        start_screen.queue_free()\\n    start_screen = null\\n",
+              s, count=1, flags=re.S
+          )
+
+          enter = r'''func _enter_number(n: int) -> void:
+              if game_finished:
+                  return
+              if selected.x < 0:
+                  status_label.text = "Сначала выбери клетку на поле."
+                  return
+              var r := selected.x
+              var c := selected.y
+              if fixed[r][c]:
+                  status_label.text = "Эту клетку нельзя менять."
+                  return
+              if int(solution[r][c]) == n:
+                  board[r][c] = n
+                  status_label.text = "✨ Отлично! Верный ход."
+                  _refresh()
+                  if _is_complete():
+                      _finish_game()
+                  else:
+                      _save_game()
+              else:
+                  mistakes += 1
+                  status_label.text = "Почти! Попробуй ещё раз."
+                  _refresh()
+                  _save_game()
+
+          '''
+          s, count = re.subn(r"func _enter_number\\(n: int\\) -> void:.*?(?=func _erase\\(\\) -> void:)", enter, s, count=1, flags=re.S)
+          if count != 1:
+              raise SystemExit("Could not safely replace _enter_number()")
+
+          check = r'''func _check_board() -> void:
+              if game_finished:
+                  return
+              if _is_complete():
+                  _finish_game()
+              else:
+                  status_label.text = "Продолжай! Заполнено " + str(_filled_count()) + " из 81."
+
+          '''
+          s, count = re.subn(r"func _check_board\\(\\) -> void:.*?(?=func _is_complete\\(\\) -> bool:)", check, s, count=1, flags=re.S)
+          if count != 1:
+              raise SystemExit("Could not safely replace _check_board()")
+
+          victory = r'''func _finish_game() -> void:
+              if game_finished:
+                  return
+              game_finished = true
+              coins += 100
+              level = int(coins / 300) + 1
+              if daily_mode and not daily_completed_dates.has(current_daily_date):
+                  daily_completed_dates.append(current_daily_date)
+                  daily_mode = false
+                  _save_game()
+                  _check_daily_milestones()
+              _save_game()
+              if is_instance_valid(timer_label):
+                  timer_label.text = "⏱ %02d:%02d" % [seconds / 60, seconds % 60]
+              _refresh()
+              _show_victory_screen()
+
+          func _show_victory_screen() -> void:
+              if is_instance_valid(start_screen):
+                  start_screen.queue_free()
+              var overlay := ColorRect.new()
+              start_screen = overlay
+              overlay.color = Color(0.035, 0.045, 0.11, 0.94)
+              overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+              add_child(overlay)
+              var center := CenterContainer.new()
+              center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              center.offset_left = 22
+              center.offset_right = -22
+              center.offset_top = 24
+              center.offset_bottom = -24
+              overlay.add_child(center)
+              var panel := PanelContainer.new()
+              panel.custom_minimum_size = Vector2(maxf(280.0, minf(560.0, get_viewport_rect().size.x - 44.0)), 390)
+              var panel_style := StyleBoxFlat.new()
+              panel_style.bg_color = Color("#171f3b")
+              panel_style.border_color = Color("#d9b85c")
+              panel_style.set_border_width_all(2)
+              panel_style.set_corner_radius_all(26)
+              panel_style.content_margin_left = 24
+              panel_style.content_margin_right = 24
+              panel_style.content_margin_top = 28
+              panel_style.content_margin_bottom = 28
+              panel.add_theme_stylebox_override("panel", panel_style)
+              center.add_child(panel)
+              var col := VBoxContainer.new()
+              col.alignment = BoxContainer.ALIGNMENT_CENTER
+              col.add_theme_constant_override("separation", 14)
+              panel.add_child(col)
+              var crest := Label.new()
+              crest.text = "✦  9  ✦"
+              crest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              crest.add_theme_font_size_override("font_size", 48)
+              crest.add_theme_color_override("font_color", Color("#ffe28a"))
+              col.add_child(crest)
+              var title := Label.new()
+              title.text = "СУДОКУ РЕШЕНО!"
+              title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              title.add_theme_font_size_override("font_size", 25)
+              title.add_theme_color_override("font_color", Color("#ffe28a"))
+              col.add_child(title)
+              var stats := Label.new()
+              stats.text = "Время: %02d:%02d\\nОшибки: %d\\nНаграда: +100 монет" % [seconds / 60, seconds % 60, mistakes]
+              stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              stats.add_theme_font_size_override("font_size", 18)
+              stats.add_theme_color_override("font_color", Color("#d6e5ff"))
+              col.add_child(stats)
+              _menu_button(col, "▶  НОВАЯ ИГРА", func(): _begin_new_game(current_difficulty), true)
+              _menu_button(col, "◈  ВЫБРАТЬ УРОВЕНЬ", _show_difficulty_menu)
+              _menu_button(col, "⌂  ГЛАВНОЕ МЕНЮ", _show_main_menu)
+
+          '''
+          if "func _show_victory_screen() -> void:" not in s:
+              s = s.replace("func _is_complete() -> bool:", victory + "func _is_complete() -> bool:", 1)
+
+          # The global one-second timer keeps running between screens, but does not count
+          # while the player is on menus or after a completed game.
+          tick = r'''func _tick() -> void:
+              if game_finished or is_instance_valid(start_screen):
+                  return
+              seconds += 1
+              timer_label.text = "⏱ %02d:%02d" % [seconds / 60, seconds % 60]
+              if seconds % 10 == 0:
+                  _save_game()
+
+          '''
+          s, count = re.subn(r"func _tick\\(\\) -> void:.*?(?=func _label\\()", tick, s, count=1, flags=re.S)
+          if count != 1:
+              raise SystemExit("Could not safely replace _tick()")
+
+          # Prevent edits through secondary controls after victory.
+          for fn in ["_erase", "_hint"]:
+              pat = rf"(func {fn}\\(\\) -> void:\\n)"
+              s, n = re.subn(pat, r"\\1    if game_finished:\\n        return\\n", s, count=1)
+              if n != 1:
+                  raise SystemExit(f"Could not guard {fn}()")
+
+          p.write_text(s, encoding="utf-8")
+          print("Victory screen, timer freeze, reward guard, and replay/difficulty actions added.")
           PY
 
       - name: Inspect game screens and scripts
