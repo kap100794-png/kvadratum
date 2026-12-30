@@ -601,6 +601,88 @@ jobs:
           print("Applied approved purple-and-gold menu refinement.")
           PY
 
+      - name: Premium visual polish and responsive interaction
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["PROJECT_DIR"]) / "scripts/main.gd"
+          s = p.read_text(encoding="utf-8")
+
+          # Replace the flat gameplay backdrop with a subtle diagonal night-sky gradient.
+          s = s.replace('''              var bg := ColorRect.new()
+              bg.color = Color("#090d20")
+              bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              add_child(bg)''', '''              var bg := TextureRect.new()
+              var night_gradient := Gradient.new()
+              night_gradient.colors = [Color("#090d20"), Color("#17102f"), Color("#101a35")]
+              night_gradient.offsets = [0.0, 0.58, 1.0]
+              var night_texture := GradientTexture2D.new()
+              night_texture.gradient = night_gradient
+              night_texture.fill_from = Vector2(0.0, 0.0)
+              night_texture.fill_to = Vector2(1.0, 1.0)
+              bg.texture = night_texture
+              bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+              bg.stretch_mode = TextureRect.STRETCH_SCALE
+              bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+              add_child(bg)''', 1)
+
+          # Add a restrained premium finish to existing panels and buttons without changing layout.
+          polish = r'''func _polish_visual_tree(node: Node) -> void:
+              for child in node.get_children():
+                  if child is PanelContainer:
+                      var panel := child as PanelContainer
+                      var panel_style := panel.get_theme_stylebox("panel")
+                      if panel_style is StyleBoxFlat:
+                          var elevated := (panel_style as StyleBoxFlat).duplicate()
+                          elevated.shadow_color = Color(0.02, 0.03, 0.10, 0.32)
+                          elevated.shadow_size = 8
+                          elevated.shadow_offset = Vector2(0, 3)
+                          panel.add_theme_stylebox_override("panel", elevated)
+                  elif child is Button:
+                      var button := child as Button
+                      button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+                      var normal_style := button.get_theme_stylebox("normal")
+                      if normal_style is StyleBoxFlat:
+                          var elevated_button := (normal_style as StyleBoxFlat).duplicate()
+                          elevated_button.shadow_color = Color(0.02, 0.03, 0.10, 0.24)
+                          elevated_button.shadow_size = 3
+                          elevated_button.shadow_offset = Vector2(0, 2)
+                          button.add_theme_stylebox_override("normal", elevated_button)
+                      var focus_style := button.get_theme_stylebox("focus")
+                      if focus_style is StyleBoxFlat:
+                          button.add_theme_stylebox_override("focus", (focus_style as StyleBoxFlat).duplicate())
+                      if not button.mouse_entered.is_connected(_on_ui_button_hover.bind(button, true)):
+                          button.mouse_entered.connect(_on_ui_button_hover.bind(button, true))
+                          button.mouse_exited.connect(_on_ui_button_hover.bind(button, false))
+                  _polish_visual_tree(child)
+
+          func _on_ui_button_hover(button: Button, hovering: bool) -> void:
+              if not is_instance_valid(button) or button.disabled:
+                  return
+              var target := Vector2(1.018, 1.018) if hovering else Vector2.ONE
+              var tween := create_tween()
+              tween.set_trans(Tween.TRANS_QUAD)
+              tween.set_ease(Tween.EASE_OUT)
+              tween.tween_property(button, "scale", target, 0.10)
+
+          '''
+          if "func _polish_visual_tree(node: Node)" not in s:
+              s = s.replace("func _build_ui() -> void:", polish + "func _build_ui() -> void:", 1)
+          footer = '              content.add_child(footer)\n'
+          if "_polish_visual_tree(content)" not in s:
+              if footer not in s:
+                  raise SystemExit("Gameplay footer anchor not found; refusing unsafe UI patch")
+              s = s.replace(footer, footer + "              _polish_visual_tree(content)\n", 1)
+
+          # Make the board and its surrounding panel feel like one premium instrument.
+          s = s.replace('board_style.set_border_width_all(2)', 'board_style.set_border_width_all(2)\n              board_style.shadow_color = Color(0.02, 0.03, 0.10, 0.42)\n              board_style.shadow_size = 10\n              board_style.shadow_offset = Vector2(0, 4)', 1)
+          p.write_text(s, encoding="utf-8")
+          print("Premium gradient, panel depth, and subtle button interaction polish applied.")
+          PY
+
       - name: Inspect exact Sudoku grid implementation
         shell: bash
         run: |
